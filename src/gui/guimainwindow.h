@@ -22,32 +22,18 @@
 #ifndef GUIMAINWINDOW_H
 #define GUIMAINWINDOW_H
 
-#include <QFileDialog>
 #include <QMainWindow>
-#include <QMessageBox>
-#include <QSettings>
 
-#include "../global.h"
-#include "xscanengine.h"
-
-namespace Ui {
-class GuiMainWindow;
-}
+class XScanEngine;
 
 class GuiMainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
-    explicit GuiMainWindow(QWidget *parent = nullptr);
-    ~GuiMainWindow();
-
-private slots:
-    void on_pushButtonExit_clicked();
-    void on_pushButtonInfo_clicked();
+    explicit GuiMainWindow(XScanEngine &engine, QWidget *parent = nullptr);
 
 private:
-    Ui::GuiMainWindow *ui;
-    XScanEngine m_scanEngine;
+    void showInfo();
 };
 
 #endif  // GUIMAINWINDOW_H

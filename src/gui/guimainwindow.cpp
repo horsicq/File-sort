@@ -21,32 +21,24 @@
 
 #include "guimainwindow.h"
 
+#include <QMessageBox>
+#include <QPushButton>
+
+#include "../global.h"
 #include "ui_guimainwindow.h"
 
-GuiMainWindow::GuiMainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::GuiMainWindow)
+GuiMainWindow::GuiMainWindow(XScanEngine &engine, QWidget *parent) : QMainWindow(parent)
 {
-    ui->setupUi(this);
-
-#ifdef USE_XSIMD
-    xsimd_init();
-#endif
-
+    // setupUi parents the controls to the window. Only their setup needs the helper.
+    Ui::GuiMainWindow ui;
+    ui.setupUi(this);
     setWindowTitle(QString("%1 v%2").arg(X_APPLICATIONNAME, X_APPLICATIONVERSION));
-
-    ui->widgetSort->setEngine(&m_scanEngine);
+    ui.widgetSort->setEngine(&engine);
+    connect(ui.pushButtonExit, &QPushButton::clicked, this, &QWidget::close);
+    connect(ui.pushButtonInfo, &QPushButton::clicked, this, &GuiMainWindow::showInfo);
 }
 
-GuiMainWindow::~GuiMainWindow()
-{
-    delete ui;
-}
-
-void GuiMainWindow::on_pushButtonExit_clicked()
-{
-    this->close();
-}
-
-void GuiMainWindow::on_pushButtonInfo_clicked()
+void GuiMainWindow::showInfo()
 {
     QMessageBox::information(this, tr("Info"), tr("Bugreports: horsicq@gmail.com"));
 }

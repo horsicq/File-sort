@@ -20,9 +20,18 @@
  */
 #include <QApplication>
 #include <QIcon>
-#include <cstdio>
 
+#include "../global.h"
 #include "guimainwindow.h"
+#include "xoptions.h"
+#include "xscanengine.h"
+#ifdef USE_XSIMD
+#include "xsimd.h"
+#endif
+
+#ifdef FILESORT_SMOKE_TEST
+int runFileSortSmoke(GuiMainWindow &window);
+#endif
 
 namespace {
 
@@ -36,24 +45,29 @@ void configureApplicationMetadata()
 
 void configureMacPluginPath(char *argv[])
 {
-#ifdef Q_OS_MAC
-#ifndef QT_DEBUG
+#if defined(Q_OS_MAC) && !defined(QT_DEBUG)
     QString libraryPath = QString::fromUtf8(argv[0]);
     libraryPath = libraryPath.remove(QStringLiteral("MacOS/FileSort")) + QStringLiteral("PlugIns");
     QCoreApplication::setLibraryPaths(QStringList(libraryPath));
 #else
     Q_UNUSED(argv)
 #endif
-#else
-    Q_UNUSED(argv)
-#endif
 }
+
+#ifdef USE_XSIMD
+class SimdRuntime {
+    Q_DISABLE_COPY(SimdRuntime)
+public:
+    SimdRuntime() { xsimd_init(); }
+    ~SimdRuntime() { xsimd_cleanup(); }
+};
+#endif
 
 }  // namespace
 
 int main(int argc, char *argv[])
 {
-#if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
+#if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
 #endif
     configureMacPluginPath(argv);
@@ -74,8 +88,18 @@ int main(int argc, char *argv[])
     options.load();
     XOptions::adjustApplicationView(X_APPLICATIONNAME, &options);
 
-    GuiMainWindow window;
+    // The sort widget borrows the engine through its last scan and teardown.
+#ifdef USE_XSIMD
+    SimdRuntime simd;
+#endif
+    XScanEngine engine;
+    GuiMainWindow window(engine);
     window.show();
 
+#ifdef FILESORT_SMOKE_TEST
+    if (qEnvironmentVariableIsSet("FILESORT_RUN_SMOKE")) {
+        return runFileSortSmoke(window);
+    }
+#endif
     return application.exec();
 }

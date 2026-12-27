@@ -38,6 +38,17 @@ add_executable(FileSort WIN32
     ${FILE_SORT_GUI_SOURCES}
 )
 
+option(FILESORT_SMOKE_TEST "Compile the opt-in FileSort regression driver" OFF)
+if(FILESORT_SMOKE_TEST)
+    target_sources(FileSort PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../tests/smoke.cpp")
+    set_property(SOURCE main_gui.cpp APPEND PROPERTY COMPILE_DEFINITIONS FILESORT_SMOKE_TEST)
+    add_custom_target(FileSort_smoke
+        COMMAND "${CMAKE_COMMAND}" "-DEXECUTABLE=$<TARGET_FILE:FileSort>" -P "${CMAKE_CURRENT_LIST_DIR}/../../tests/run_smoke.cmake"
+        DEPENDS FileSort
+        VERBATIM
+    )
+endif()
+
 set_target_properties(FileSort PROPERTIES
     WIN32_EXECUTABLE TRUE
     MACOSX_BUNDLE    TRUE
